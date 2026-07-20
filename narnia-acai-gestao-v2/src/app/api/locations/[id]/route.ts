@@ -1,7 +1,7 @@
 import { fail, ok, routeError } from "@/lib/http";
 import { requireUser } from "@/lib/session";
 import { adminDb } from "@/lib/supabase";
-import { locationSchema } from "../route";
+import { locationSchema } from "../schema";
 
 type Context = { params: Promise<{ id: string }> };
 

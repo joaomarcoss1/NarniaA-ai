@@ -1,12 +1,7 @@
-import { z } from "zod";
 import { fail, ok, routeError } from "@/lib/http";
 import { requireUser } from "@/lib/session";
 import { adminDb } from "@/lib/supabase";
-
-const locationSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  description: z.string().trim().max(160).nullable().optional(),
-});
+import { locationSchema } from "./schema";
 
 export async function GET() {
   try {
