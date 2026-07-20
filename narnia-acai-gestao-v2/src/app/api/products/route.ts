@@ -3,7 +3,7 @@ import { fail, ok, routeError } from "@/lib/http";
 import { requireUser } from "@/lib/session";
 import { adminDb } from "@/lib/supabase";
 
-export const productSchema = z.object({
+const productSchema = z.object({
   name: z.string().trim().min(2).max(120),
   flavor: z.string().trim().max(80).nullable().optional(),
   size_label: z.string().trim().max(40).nullable().optional(),
