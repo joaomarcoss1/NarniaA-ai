@@ -1,2 +1,3 @@
+"use client";
 import { DataList } from "@/components/DataList";type A={id:string;current_quantity:number;min_quantity:number;products:{name:string;flavor:string|null;size_label:string|null};stock_locations:{name:string}};
 export default function Page(){return <div><p className="text-sm text-narnia-500">Inventário</p><h1 className="mb-6 text-2xl font-bold">Alertas de estoque</h1><DataList<A> endpoint="/api/alerts" empty="Nenhum alerta aberto. Estoques em dia." render={a=><article key={a.id} className="card border-l-4 border-l-narnia-gold p-4"><div className="font-semibold">{a.products.name}</div><p className="mt-1 text-sm text-narnia-600">Apenas {a.current_quantity} no estoque {a.stock_locations.name}. Mínimo: {a.min_quantity}.</p></article>}/></div>}

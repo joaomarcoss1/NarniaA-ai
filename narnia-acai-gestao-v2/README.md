@@ -81,3 +81,25 @@ e2e/                           # Playwright
 ## Segurança
 
 A service role do Supabase deve existir somente no servidor. Nunca prefixe essa variável com `NEXT_PUBLIC_`. As funções transacionais usam bloqueio de linhas e `search_path` fixo. Como o requisito exige login sem senha, limite o acesso ao endereço do app e mantenha o rate limit configurado em produção.
+
+
+## Relatórios e comprovantes em PDF
+
+Esta versão inclui:
+
+- Relatórios profissionais em PDF por período: completo, vendas, financeiro e estoque.
+- Comprovante de venda em PDF com a identidade visual da Nárnia Açaí.
+- Compartilhamento nativo no celular, incluindo WhatsApp quando disponível.
+- Nome do cliente opcional.
+- Modalidade de retirada ou entrega.
+- Endereço obrigatório para pedidos com entrega.
+
+### Migração obrigatória
+
+Antes de usar os novos comprovantes, execute no Supabase SQL Editor:
+
+```sql
+supabase/migrations/003_sales_receipts_and_reports.sql
+```
+
+Ou copie e execute o conteúdo desse arquivo. Depois faça um novo deploy na Vercel.

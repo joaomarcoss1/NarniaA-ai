@@ -14,6 +14,13 @@ const saleSchema = z.object({
   payment_method: z.enum(["pix","cash","debit","credit","other"]),
   discount_amount: z.coerce.number().nonnegative().default(0),
   notes: z.string().trim().max(500).optional(),
+  customer_name: z.string().trim().max(120).optional(),
+  fulfillment_type: z.enum(["pickup", "delivery"]).default("pickup"),
+  delivery_address: z.string().trim().max(300).optional(),
+}).superRefine((data, ctx) => {
+  if (data.fulfillment_type === "delivery" && !data.delivery_address) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["delivery_address"], message: "Informe o endereço para entrega." });
+  }
 });
 
 export async function GET() {
@@ -46,7 +53,18 @@ export async function POST(req: Request) {
       p_idempotency_key: req.headers.get("x-idempotency-key"),
     });
     if (error) throw error;
-    return ok(data, 201);
+
+    const { error: updateError } = await adminDb()
+      .from("sales")
+      .update({
+        customer_name: parsed.data.customer_name || null,
+        fulfillment_type: parsed.data.fulfillment_type,
+        delivery_address: parsed.data.fulfillment_type === "delivery" ? parsed.data.delivery_address || null : null,
+      })
+      .eq("id", data);
+    if (updateError) throw updateError;
+
+    return ok({ id: data }, 201);
   } catch (error) {
     return routeError(error);
   }
