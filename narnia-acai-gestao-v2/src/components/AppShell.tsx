@@ -94,9 +94,9 @@ export function AppShell({
     <div className="min-h-screen lg:flex">
       <MobileLaunch />
 
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 overflow-hidden border-r border-white/60 bg-white/90 p-5 shadow-[20px_0_60px_rgba(44,21,51,.05)] backdrop-blur-xl lg:block">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 overflow-hidden border-r border-white/60 bg-white/90 shadow-[20px_0_60px_rgba(44,21,51,.05)] backdrop-blur-xl lg:flex lg:flex-col">
         <div className="absolute -left-16 -top-16 h-44 w-44 rounded-full bg-fuchsia-200/35 blur-3xl" />
-        <div className="relative">
+        <div className="relative flex min-h-0 flex-1 flex-col p-5 pb-3">
           <BrandLogo />
           <div className="mt-7 rounded-2xl bg-gradient-to-br from-narnia-950 via-narnia-800 to-fuchsia-800 p-4 text-white shadow-lg shadow-narnia-900/15">
             <p className="text-xs uppercase tracking-[.18em] text-white/60">Sessão ativa</p>
@@ -105,14 +105,14 @@ export function AppShell({
               {user.role === "admin" ? "Administrador" : "Operador"}
             </p>
           </div>
-          <nav aria-label="Navegação principal" className="mt-6 space-y-1">
+          <nav aria-label="Navegação principal" className="sidebar-scroll mt-6 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
             {visibleAll.map((item) => navLink(item))}
           </nav>
         </div>
 
         <button
           onClick={leave}
-          className="absolute bottom-5 left-5 right-5 flex items-center gap-2 rounded-2xl border border-narnia-100 bg-white px-4 py-3 text-sm font-semibold text-narnia-700 transition hover:-translate-y-0.5 hover:bg-narnia-50 hover:shadow-md"
+          className="mx-5 mb-5 flex shrink-0 items-center gap-2 rounded-2xl border border-narnia-100 bg-white px-4 py-3 text-sm font-semibold text-narnia-700 transition hover:bg-narnia-50 hover:shadow-md"
         >
           <LogOut size={18} />
           Sair

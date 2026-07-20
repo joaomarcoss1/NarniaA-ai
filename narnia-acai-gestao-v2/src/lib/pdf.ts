@@ -61,16 +61,25 @@ export function drawPremiumHeader(
     height: logoDims.height * factor,
   });
 
-  page.drawText(title, {
-    x: 205,
-    y: height - 67,
-    size: 21,
-    font: kit.title,
-    color: WHITE,
+  const textX = Math.min(176, width * 0.42);
+  const textWidth = Math.max(150, width - textX - 28);
+  let titleSize = 21;
+  while (titleSize > 13 && kit.title.widthOfTextAtSize(title, titleSize) > textWidth) {
+    titleSize -= 0.5;
+  }
+  const titleLines = wrapText(title, kit.title, titleSize, textWidth).slice(0, 2);
+  titleLines.forEach((line, index) => {
+    page.drawText(line, {
+      x: textX,
+      y: height - 58 - index * (titleSize + 2),
+      size: titleSize,
+      font: kit.title,
+      color: WHITE,
+    });
   });
   page.drawText(subtitle, {
-    x: 205,
-    y: height - 91,
+    x: textX,
+    y: height - 99,
     size: 9.5,
     font: kit.regular,
     color: rgb(0.91, 0.86, 0.93),
