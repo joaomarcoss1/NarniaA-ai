@@ -1,0 +1,1 @@
+import { test,expect } from "@playwright/test";test("tela de login",async({page})=>{await page.goto("/login");await expect(page.getByRole("heading",{name:"Bem-vindo à gestão"})).toBeVisible();await expect(page.getByLabel("Digite seu nome")).toBeVisible()});

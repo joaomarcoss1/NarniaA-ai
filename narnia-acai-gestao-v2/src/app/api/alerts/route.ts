@@ -1,0 +1,2 @@
+import { ok,routeError } from "@/lib/http";import { requireUser } from "@/lib/session";import { adminDb } from "@/lib/supabase";
+export async function GET(){try{await requireUser();const {data,error}=await adminDb().from("low_stock_alerts").select("*,products(name,flavor,size_label),stock_locations(name)").eq("status","open").order("opened_at",{ascending:false});if(error)throw error;return ok(data)}catch(e){return routeError(e)}}

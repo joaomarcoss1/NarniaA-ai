@@ -1,0 +1,3 @@
+"use client";import { useEffect,useState } from "react";
+type Item={id:string;name:string;sale_price?:number};
+export function RemoteSelect({endpoint,name,label,onChange}:{endpoint:string;name:string;label:string;onChange?:(item:Item)=>void}){const [items,setItems]=useState<Item[]>([]);useEffect(()=>{fetch(endpoint).then(r=>r.json()).then(setItems)},[endpoint]);return <div><label className="label">{label}</label><select className="input" name={name} required onChange={e=>{const i=items.find(x=>x.id===e.target.value);if(i&&onChange)onChange(i)}}><option value="">Selecione</option>{items.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></div>}

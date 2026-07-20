@@ -1,0 +1,2 @@
+import { ok,routeError } from "@/lib/http";import { requireUser } from "@/lib/session";import { adminDb } from "@/lib/supabase";
+export async function GET(){try{await requireUser();const {data,error}=await adminDb().rpc("dashboard_summary");if(error)throw error;return ok(data)}catch(e){return routeError(e)}}

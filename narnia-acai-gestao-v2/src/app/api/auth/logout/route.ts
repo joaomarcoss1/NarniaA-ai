@@ -1,0 +1,1 @@
+import { ok, routeError } from "@/lib/http";import { logout } from "@/lib/session";export async function POST(){try{await logout();return ok({ok:true})}catch(e){return routeError(e)}}

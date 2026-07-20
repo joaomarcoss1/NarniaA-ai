@@ -1,0 +1,1 @@
+export function StatCard({label,value,caption}:{label:string;value:string;caption?:string}){return <div className="card p-4"><div className="text-sm text-narnia-600">{label}</div><div className="mt-1 text-2xl font-bold tracking-tight text-narnia-950">{value}</div>{caption&&<div className="mt-1 text-xs text-narnia-500">{caption}</div>}</div>}
