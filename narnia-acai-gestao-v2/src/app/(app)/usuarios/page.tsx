@@ -1,3 +1,12 @@
-"use client";
-import { ClientForm } from "@/components/ClientForm";import { DataList } from "@/components/DataList";type U={id:string;display_name:string;role:string;is_active:boolean;last_login_at:string|null};
-export default function Page(){return <div className="grid gap-6 xl:grid-cols-[1fr_380px]"><section><p className="text-sm text-narnia-500">Administração</p><h1 className="mb-6 text-2xl font-bold">Usuários</h1><DataList<U> endpoint="/api/users" render={u=><article key={u.id} className="card flex justify-between p-4"><div><div className="font-semibold">{u.display_name}</div><div className="text-xs text-narnia-500">{u.role==="admin"?"Administrador":"Operador"}</div></div><span className={`rounded-full px-3 py-1 text-xs ${u.is_active?"bg-green-50 text-green-700":"bg-gray-100 text-gray-600"}`}>{u.is_active?"Ativo":"Inativo"}</span></article>}/></section><aside className="card h-fit p-5"><h2 className="font-bold">Novo usuário</h2><div className="mt-4"><ClientForm endpoint="/api/users"><div><label className="label">Nome completo</label><input className="input" name="display_name" required/></div><div><label className="label">Função</label><select className="input" name="role"><option value="operator">Operador</option><option value="admin">Administrador</option></select></div></ClientForm></div></aside></div>}
+import { redirect } from "next/navigation";
+import { UserManager } from "@/components/UserManager";
+import { can } from "@/lib/permissions";
+import { getSessionUser } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+export default async function UsersPage() {
+  const user = await getSessionUser();
+  if (!user || !can(user.role, "users:manage")) redirect("/");
+  return <UserManager />;
+}

@@ -2,17 +2,17 @@ import type { Role } from "./types";
 
 export type Permission =
   | "dashboard:view"
-  | "sales:view" | "sales:create" | "sales:cancel"
-  | "expenses:view" | "expenses:create" | "expenses:cancel"
-  | "stock:view" | "stock:move"
+  | "sales:view" | "sales:create" | "sales:cancel" | "sales:edit" | "sales:delete"
+  | "expenses:view" | "expenses:create" | "expenses:cancel" | "expenses:edit" | "expenses:delete"
+  | "stock:view" | "stock:move" | "stock:set"
   | "products:manage" | "users:manage"
   | "reports:view" | "settings:manage" | "audit:view";
 
 const matrix: Record<Role, ReadonlySet<Permission>> = {
   admin: new Set<Permission>([
-    "dashboard:view","sales:view","sales:create","sales:cancel",
-    "expenses:view","expenses:create","expenses:cancel",
-    "stock:view","stock:move","products:manage","users:manage",
+    "dashboard:view","sales:view","sales:create","sales:cancel","sales:edit","sales:delete",
+    "expenses:view","expenses:create","expenses:cancel","expenses:edit","expenses:delete",
+    "stock:view","stock:move","stock:set","products:manage","users:manage",
     "reports:view","settings:manage","audit:view",
   ]),
   operator: new Set<Permission>([

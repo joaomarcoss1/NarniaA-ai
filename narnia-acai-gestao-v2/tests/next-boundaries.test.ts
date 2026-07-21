@@ -2,30 +2,25 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const appDir = path.resolve(process.cwd(), "src/app/(app)");
+const root = process.cwd();
+const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
-function read(relativePath: string) {
-  return fs.readFileSync(path.join(appDir, relativePath), "utf8");
-}
-
-describe("Next.js client/server boundaries", () => {
-  it("keeps every DataList page as a Client Component", () => {
-    const pages = [
-      "produtos/page.tsx",
-      "vendas/page.tsx",
-      "usuarios/page.tsx",
-      "despesas/page.tsx",
-      "alertas/page.tsx",
+describe("limites cliente/servidor do Next.js", () => {
+  it("mantém os gerenciadores interativos como Client Components", () => {
+    const files = [
+      "src/components/ProductManager.tsx",
+      "src/components/SalesManager.tsx",
+      "src/components/UserManager.tsx",
+      "src/components/ExpenseManager.tsx",
+      "src/components/StockMovements.tsx",
     ];
-
-    for (const page of pages) {
-      expect(read(page).trimStart().startsWith('"use client";')).toBe(true);
-    }
+    for (const file of files) expect(read(file).trimStart().startsWith('"use client";')).toBe(true);
   });
 
-  it("redirects unauthenticated dashboard requests instead of throwing UNAUTHORIZED", () => {
-    const dashboard = read("page.tsx");
-    expect(dashboard).toContain('redirect("/login")');
-    expect(dashboard).not.toContain("requireUser()");
+  it("mantém o layout autenticado dinâmico e protegido", () => {
+    const layout = read("src/app/(app)/layout.tsx");
+    expect(layout).toContain('export const dynamic = "force-dynamic"');
+    expect(layout).toContain("getSessionUser");
+    expect(layout).toContain("redirect");
   });
 });

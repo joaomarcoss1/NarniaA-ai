@@ -13,7 +13,7 @@ export function routeError(error: unknown) {
   if (/duplicate key|unique constraint/i.test(message)) return fail("Já existe um registro com esse nome ou código.", 409);
   if (/Estoque insuficiente/i.test(message)) return fail(message, 409);
   if (/não encontrad|inativ|cancelad/i.test(message)) return fail(message, 404);
-  if (/inválid|obrigat|desconto/i.test(message)) return fail(message, 422);
+  if (/inválid|obrigat|desconto|novo saldo|motivo|somente vendas concluídas|não pode ser editada/i.test(message)) return fail(message, 422);
   console.error("[API]", error);
   return fail("Não foi possível concluir a operação. Tente novamente.", 500);
 }

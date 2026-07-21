@@ -1,105 +1,126 @@
-# Nárnia Açaí Gestão — v2.0
+# Nárnia Açaí Gestão — v6.1 Profissional
 
-Sistema interno mobile-first para vendas, despesas, produtos, estoque, transferências, ajustes, alertas, usuários e auditoria.
+Aplicativo familiar para vendas, estoque, produtos, despesas, usuários, auditoria, comprovantes e relatórios. A arquitetura permanece simples: **Next.js + Supabase**, adequada para poucos usuários e um bom histórico operacional, sem microsserviços ou infraestrutura cara.
+
+## Principais recursos
+
+- Login por nome e PIN armazenado com PBKDF2.
+- Sessões HttpOnly, expiração configurável e revogação administrativa.
+- Permissões reais para administrador e operador.
+- Venda atômica com preço obtido do banco, idempotência, baixa de estoque e auditoria.
+- Edição completa de vendas com recálculo e ajuste transacional do estoque.
+- Cancelamento e exclusão lógica de vendas com estorno do estoque e auditoria.
+- Entradas, transferências, ajustes, perdas, avarias e vencimentos idempotentes.
+- Produtos com margem, código, código de barras, histórico de custo/preço e arquivamento.
+- Locais de estoque com endereço, arquivamento e reativação.
+- Despesas completas com edição, cancelamento e exclusão lógica.
+- Correção direta do saldo físico do estoque, com motivo e histórico.
+- Dashboard com indicadores e gráficos leves.
+- Comprovantes profissionais em PDF e relatórios em PDF/CSV.
+- Configurações reais de empresa, operação, comprovantes e segurança.
+- Histórico de estoque e auditoria pesquisável.
+- Interface responsiva e instalável no celular.
 
 ## Requisitos
 
-- Node.js 20 ou superior
-- Conta/projeto Supabase
+- **Node.js 22.x** (`.nvmrc`: 22.20.0)
+- npm 10 ou superior
+- Projeto Supabase
 - VS Code recomendado
 
-## Instalação
+## Instalação local
 
 1. Copie `.env.example` para `.env.local`.
-2. Preencha as chaves do Supabase.
-3. No SQL Editor do Supabase, execute em ordem:
-   - `supabase/migrations/001_initial.sql`
-   - `supabase/migrations/002_professional_hardening.sql`
-   - `supabase/seed.sql`
-4. Instale e execute:
+2. Preencha a URL e a **service role** do Supabase. Nunca exponha a service role em variáveis `NEXT_PUBLIC_`.
+3. Instale exatamente as dependências do lockfile:
 
 ```bash
-npm install
+npm ci
+```
+
+4. No SQL Editor do Supabase, execute as migrations em ordem:
+
+```text
+supabase/migrations/001_initial.sql
+supabase/migrations/002_professional_hardening.sql
+supabase/migrations/003_sales_receipts_and_reports.sql
+supabase/migrations/004_v6_family_professional.sql
+supabase/migrations/005_edit_delete_and_direct_stock.sql
+```
+
+5. Gere o SQL do primeiro administrador com um PIN não previsível:
+
+```bash
+npm run admin:sql -- "João Marcos" 5279
+```
+
+Copie o SQL exibido e execute no Supabase.
+
+6. Inicie o projeto:
+
+```bash
 npm run dev
 ```
 
 Abra `http://localhost:3000`.
 
-## Primeiro acesso
+## Atualização de uma instalação existente
 
-O seed cria o administrador **João Marcos**. O login continua exclusivamente pelo nome, conforme a regra do projeto. Não existe cadastro público.
+- Faça backup do banco.
+- Atualize o código.
+- Se a versão v6 já estiver instalada, execute somente `005_edit_delete_and_direct_stock.sql`.
+- Se estiver atualizando diretamente da v5, execute `004_v6_family_professional.sql` e depois `005_edit_delete_and_direct_stock.sql`.
+- Defina ou redefina o PIN dos usuários pelo painel administrativo. Para o primeiro acesso, use `npm run admin:sql`.
+- Faça novo deploy.
 
-## Melhorias da versão 2.0
+As migrations v6 e v6.1 são incrementais: adicionam colunas, tabelas, índices e funções sem apagar vendas, despesas ou estoque existentes. A exclusão feita pela interface é lógica e preserva a auditoria.
 
-- Venda com vários produtos, saldo disponível, desconto, observação e idempotência.
-- Cancelamento transacional de venda com estorno automático do estoque.
-- Estoque detalhado por produto e local.
-- Transferência transacional entre estoques.
-- Ajustes de inventário, perdas, avarias e vencimentos.
-- Criação automática de saldos e alertas para novos produtos e locais.
-- Auditoria administrativa.
-- Permissões refletidas no menu.
-- Logout visível no celular.
-- Sessões HttpOnly, revogação, expiração e atualização de atividade.
-- Mensagens de erro mais específicas.
-- Estados de carregamento, vazio e falha.
-- Melhorias de acessibilidade, foco e área de toque.
-- Migration incremental, sem apagar dados existentes.
-- ESLint, TypeScript estrito, Vitest e build de produção.
-
-## Validação
+## Verificações
 
 ```bash
 npm run lint
 npm run typecheck
-npm run test
+npm test
 npm run build
 ```
 
-Ou execute tudo:
+Ou:
 
 ```bash
 npm run check
 ```
 
+## Deploy na Vercel
+
+- Root Directory: pasta onde está este `package.json`.
+- Node.js: 22.x.
+- Install Command: `npm ci --no-audit --no-fund`.
+- Build Command: `npm run build`.
+- Configure `NEXT_PUBLIC_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
+
+O layout autenticado é dinâmico porque depende de cookies de sessão.
+
+## Comprovantes
+
+Os comprovantes incluem empresa, cliente, atendimento, itens, descontos, taxa de entrega, pagamento, valor recebido, troco, status e paginação. Eles são identificados como **comprovantes não fiscais** e não substituem nota fiscal.
+
+## Backup e operação
+
+- Ative backups do Supabase conforme o plano utilizado.
+- Exporte relatórios periodicamente.
+- Não edite migrations já aplicadas no banco; crie migrations incrementais.
+- Revogue usuários que não utilizam mais o sistema.
+- Não compartilhe PINs.
+
 ## Estrutura
 
 ```text
-src/
-├── app/
-│   ├── (app)/                 # telas autenticadas
-│   └── api/                   # rotas do servidor
-├── components/                # interface reutilizável
-└── lib/                       # sessão, permissões, banco e utilitários
-supabase/
-├── migrations/                # banco versionado
-└── seed.sql
-tests/                         # testes unitários
-e2e/                           # Playwright
+src/app/(app)       páginas autenticadas
+src/app/api         APIs do servidor
+src/components      módulos de interface
+src/lib             sessão, regras, PDFs e relatórios
+supabase/migrations banco versionado
+scripts             geração de PIN e SQL do administrador
+tests               testes unitários e de fronteira
+e2e                 testes Playwright
 ```
-
-## Segurança
-
-A service role do Supabase deve existir somente no servidor. Nunca prefixe essa variável com `NEXT_PUBLIC_`. As funções transacionais usam bloqueio de linhas e `search_path` fixo. Como o requisito exige login sem senha, limite o acesso ao endereço do app e mantenha o rate limit configurado em produção.
-
-
-## Relatórios e comprovantes em PDF
-
-Esta versão inclui:
-
-- Relatórios profissionais em PDF por período: completo, vendas, financeiro e estoque.
-- Comprovante de venda em PDF com a identidade visual da Nárnia Açaí.
-- Compartilhamento nativo no celular, incluindo WhatsApp quando disponível.
-- Nome do cliente opcional.
-- Modalidade de retirada ou entrega.
-- Endereço obrigatório para pedidos com entrega.
-
-### Migração obrigatória
-
-Antes de usar os novos comprovantes, execute no Supabase SQL Editor:
-
-```sql
-supabase/migrations/003_sales_receipts_and_reports.sql
-```
-
-Ou copie e execute o conteúdo desse arquivo. Depois faça um novo deploy na Vercel.

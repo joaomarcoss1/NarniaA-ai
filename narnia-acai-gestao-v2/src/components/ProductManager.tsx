@@ -1,261 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, Edit3, LoaderCircle, PackagePlus, RefreshCw, Save, Search, X } from "lucide-react";
+import { Archive, Edit3, LoaderCircle, PackagePlus, RefreshCw, RotateCcw, Save, Search, X } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { money } from "@/lib/format";
 
 type Product = {
-  id: string;
-  name: string;
-  flavor: string | null;
-  size_label: string | null;
-  current_cost: number;
-  sale_price: number;
-  default_min_stock: number;
+  id: string; name: string; category: string|null; flavor: string|null; size_label: string|null;
+  unit: string; internal_code: string|null; barcode: string|null; current_cost: number; sale_price: number;
+  default_min_stock: number; notes: string|null; is_active: boolean;
 };
+type Draft = { name:string;category:string;flavor:string;size_label:string;unit:string;internal_code:string;barcode:string;current_cost:string;sale_price:string;default_min_stock:string;notes:string };
+const empty:Draft={name:"",category:"",flavor:"",size_label:"",unit:"unit",internal_code:"",barcode:"",current_cost:"",sale_price:"",default_min_stock:"0",notes:""};
+const draftOf=(p:Product):Draft=>({name:p.name,category:p.category??"",flavor:p.flavor??"",size_label:p.size_label??"",unit:p.unit??"unit",internal_code:p.internal_code??"",barcode:p.barcode??"",current_cost:String(p.current_cost??0),sale_price:String(p.sale_price??0),default_min_stock:String(p.default_min_stock??0),notes:p.notes??""});
+const clean=(value:string)=>value.replace(/\s+/g," ").trim();
 
-type ProductDraft = {
-  name: string;
-  flavor: string;
-  size_label: string;
-  current_cost: string;
-  sale_price: string;
-  default_min_stock: string;
-};
-
-const emptyDraft: ProductDraft = {
-  name: "",
-  flavor: "",
-  size_label: "",
-  current_cost: "",
-  sale_price: "",
-  default_min_stock: "0",
-};
-
-function toDraft(product: Product): ProductDraft {
-  return {
-    name: product.name,
-    flavor: product.flavor ?? "",
-    size_label: product.size_label ?? "",
-    current_cost: String(product.current_cost ?? 0),
-    sale_price: String(product.sale_price ?? 0),
-    default_min_stock: String(product.default_min_stock ?? 0),
-  };
+export function ProductManager(){
+  const [products,setProducts]=useState<Product[]>([]);const [draft,setDraft]=useState<Draft>(empty);const [editing,setEditing]=useState<Product|null>(null);const [query,setQuery]=useState("");const [showArchived,setShowArchived]=useState(false);const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");const [busy,setBusy]=useState<string|null>(null);const [message,setMessage]=useState<{kind:"success"|"error";text:string}|null>(null);
+  const load=useCallback(async()=>{setStatus("loading");setMessage(null);try{setProducts(await apiFetch<Product[]>(`/api/products${showArchived?"?include_inactive=true":""}`));setStatus("ready")}catch(e){setStatus("error");setMessage({kind:"error",text:e instanceof Error?e.message:"Não foi possível carregar."})}},[showArchived]);
+  useEffect(()=>{void load()},[load]);
+  const shown=useMemo(()=>{const q=query.trim().toLowerCase();return q?products.filter(p=>[p.name,p.category,p.flavor,p.size_label,p.internal_code,p.barcode].filter(Boolean).join(" ").toLowerCase().includes(q)):products},[products,query]);
+  function startEdit(p:Product){setEditing(p);setDraft(draftOf(p));setMessage(null);requestAnimationFrame(()=>document.getElementById("product-form")?.scrollIntoView({behavior:"smooth",block:"start"}))}
+  function reset(){setEditing(null);setDraft(empty);setMessage(null)}
+  async function submit(event:React.FormEvent<HTMLFormElement>){event.preventDefault();if(busy)return;const payload={name:clean(draft.name),category:clean(draft.category)||null,flavor:clean(draft.flavor)||null,size_label:clean(draft.size_label)||null,unit:draft.unit,internal_code:clean(draft.internal_code)||null,barcode:clean(draft.barcode)||null,current_cost:Number(draft.current_cost),sale_price:Number(draft.sale_price),default_min_stock:Number(draft.default_min_stock||0),notes:clean(draft.notes)||null};if(payload.name.length<2){setMessage({kind:"error",text:"Informe um nome válido."});return}setBusy(editing?.id??"new");try{const saved=await apiFetch<Product>(editing?`/api/products/${editing.id}`:"/api/products",{method:editing?"PATCH":"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});setProducts(current=>{const next=editing?current.map(p=>p.id===saved.id?saved:p):[...current,saved];return next.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"))});setEditing(null);setDraft(empty);setMessage({kind:"success",text:editing?"Produto atualizado.":"Produto cadastrado."})}catch(e){setMessage({kind:"error",text:e instanceof ApiError?e.message:"Não foi possível salvar."})}finally{setBusy(null)}}
+  async function toggle(product:Product){if(busy)return;const action=product.is_active?"arquivar":"reativar";if(!window.confirm(`${action[0].toUpperCase()+action.slice(1)} "${product.name}"?`))return;setBusy(product.id);try{if(product.is_active)await apiFetch(`/api/products/${product.id}`,{method:"DELETE"});else await apiFetch(`/api/products/${product.id}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({is_active:true})});await load();if(editing?.id===product.id)reset();setMessage({kind:"success",text:`Produto ${action==="arquivar"?"arquivado":"reativado"}.`})}catch(e){setMessage({kind:"error",text:e instanceof Error?e.message:"Não foi possível atualizar."})}finally{setBusy(null)}}
+  const margin=Number(draft.sale_price)-Number(draft.current_cost);const marginPercent=Number(draft.sale_price)>0?margin/Number(draft.sale_price)*100:0;
+  return <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]"><section className="min-w-0 space-y-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm text-narnia-500">Catálogo</p><h1 className="text-2xl font-bold">Produtos</h1><p className="mt-1 text-sm text-narnia-500">Cadastro completo, margem e histórico preservado.</p></div><button className="btn-muted" onClick={()=>void load()} disabled={status==="loading"}><RefreshCw size={17} className={status==="loading"?"animate-spin":""}/>Atualizar</button></div><div className="flex flex-col gap-3 sm:flex-row"><div className="relative flex-1"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-narnia-400" size={18}/><input className="input pl-11" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nome, categoria, código ou sabor"/></div><label className="flex min-h-12 items-center gap-2 rounded-2xl border border-narnia-100 bg-white px-4 text-sm font-semibold"><input type="checkbox" checked={showArchived} onChange={e=>setShowArchived(e.target.checked)}/>Mostrar arquivados</label></div>{message&&<p role="status" className={`form-message ${message.kind==="error"?"form-message--error":"form-message--success"}`}>{message.text}</p>}{status==="loading"&&<div className="state-box"><LoaderCircle className="animate-spin"/><strong>Carregando produtos</strong></div>}{status==="error"&&<div className="state-box"><strong>Não foi possível carregar.</strong><button className="btn-muted" onClick={()=>void load()}>Tentar novamente</button></div>}{status==="ready"&&!shown.length&&<div className="state-box"><PackagePlus/><strong>Nenhum produto encontrado.</strong></div>}<div className="space-y-3">{shown.map(product=>{const unitProfit=Number(product.sale_price)-Number(product.current_cost);const marginValue=Number(product.sale_price)>0?unitProfit/Number(product.sale_price)*100:0;return <article key={product.id} className={`card p-4 ${!product.is_active?"opacity-65":""}`}><div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-center"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{product.name}</h2>{!product.is_active&&<span className="badge bg-gray-100 text-gray-600">Arquivado</span>}{product.category&&<span className="badge bg-narnia-50 text-narnia-700">{product.category}</span>}</div><p className="mt-1 text-xs text-narnia-500">{[product.flavor,product.size_label,product.internal_code].filter(Boolean).join(" · ")||"Sem variação"}</p></div><div className="sm:text-right"><strong className="block">{money(product.sale_price)}</strong><span className="text-xs text-narnia-500">Custo {money(product.current_cost)} · Margem {marginValue.toFixed(1)}%</span></div><div className="flex gap-2"><button className="icon-action" onClick={()=>startEdit(product)} disabled={Boolean(busy)}><Edit3 size={16}/><span>Editar</span></button><button className={`icon-action ${product.is_active?"icon-action--danger":""}`} onClick={()=>void toggle(product)} disabled={Boolean(busy)}>{busy===product.id?<LoaderCircle className="animate-spin" size={16}/>:product.is_active?<Archive size={16}/>:<RotateCcw size={16}/>}<span>{product.is_active?"Arquivar":"Reativar"}</span></button></div></div></article>})}</div></section><aside id="product-form" className="card sticky-panel p-5 sm:p-6"><div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-narnia-500">{editing?"Edição":"Cadastro"}</p><h2 className="text-lg font-bold">{editing?"Editar produto":"Novo produto"}</h2></div>{editing&&<button className="rounded-xl p-2 hover:bg-narnia-50" onClick={reset}><X size={19}/></button>}</div><form onSubmit={submit} className="mt-5 space-y-4"><div><label className="label">Nome</label><input className="input" value={draft.name} onChange={e=>setDraft(d=>({...d,name:e.target.value}))} required/></div><div className="grid gap-3 sm:grid-cols-2"><Field label="Categoria" value={draft.category} onChange={v=>setDraft(d=>({...d,category:v}))}/><Field label="Sabor" value={draft.flavor} onChange={v=>setDraft(d=>({...d,flavor:v}))}/><Field label="Tamanho" value={draft.size_label} onChange={v=>setDraft(d=>({...d,size_label:v}))}/><div><label className="label">Unidade</label><select className="input" value={draft.unit} onChange={e=>setDraft(d=>({...d,unit:e.target.value}))}><option value="unit">Unidade</option><option value="ml">mL</option><option value="l">Litro</option><option value="kg">Kg</option><option value="pack">Pacote</option></select></div><Field label="Código interno" value={draft.internal_code} onChange={v=>setDraft(d=>({...d,internal_code:v}))}/><Field label="Código de barras" value={draft.barcode} onChange={v=>setDraft(d=>({...d,barcode:v}))}/><NumberField label="Custo" value={draft.current_cost} onChange={v=>setDraft(d=>({...d,current_cost:v}))}/><NumberField label="Preço de venda" value={draft.sale_price} onChange={v=>setDraft(d=>({...d,sale_price:v}))}/><NumberField label="Estoque mínimo" value={draft.default_min_stock} onChange={v=>setDraft(d=>({...d,default_min_stock:v}))} step=".001"/></div><div className={`rounded-2xl p-4 ${margin<0?"bg-red-50 text-red-700":"bg-emerald-50 text-emerald-800"}`}><span className="text-xs">Lucro unitário estimado</span><strong className="block text-xl">{money(margin)} <small className="text-xs">({marginPercent.toFixed(1)}%)</small></strong></div><div><label className="label">Observações</label><textarea className="input min-h-24" value={draft.notes} onChange={e=>setDraft(d=>({...d,notes:e.target.value}))}/></div><div className="grid gap-2 sm:grid-cols-2"><button className="btn-gold" disabled={Boolean(busy)}>{busy?<LoaderCircle className="animate-spin" size={17}/>:<Save size={17}/>}Salvar</button>{editing&&<button type="button" className="btn-muted" onClick={reset}>Cancelar</button>}</div></form></aside></div>
 }
-
-function cleanText(value: string) {
-  return value.replace(/\s+/g, " ").trim();
-}
-
-export function ProductManager() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
-  const [editing, setEditing] = useState<Product | null>(null);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [busyId, setBusyId] = useState<string | "new" | null>(null);
-  const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
-
-  const load = useCallback(async () => {
-    setStatus("loading");
-    setMessage(null);
-    try {
-      const data = await apiFetch<Product[]>("/api/products");
-      setProducts(Array.isArray(data) ? data : []);
-      setStatus("ready");
-    } catch (error) {
-      setStatus("error");
-      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Não foi possível carregar os produtos." });
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
-
-  const shown = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase("pt-BR");
-    if (!normalized) return products;
-    return products.filter((product) =>
-      [product.name, product.flavor, product.size_label]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("pt-BR")
-        .includes(normalized),
-    );
-  }, [products, query]);
-
-  function startEdit(product: Product) {
-    setEditing(product);
-    setDraft(toDraft(product));
-    setMessage(null);
-    requestAnimationFrame(() => document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }
-
-  function cancelEdit() {
-    setEditing(null);
-    setDraft(emptyDraft);
-    setMessage(null);
-  }
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busyId) return;
-
-    const payload = {
-      name: cleanText(draft.name),
-      flavor: cleanText(draft.flavor) || null,
-      size_label: cleanText(draft.size_label) || null,
-      current_cost: Number(draft.current_cost),
-      sale_price: Number(draft.sale_price),
-      default_min_stock: Number(draft.default_min_stock || 0),
-    };
-
-    if (payload.name.length < 2) {
-      setMessage({ kind: "error", text: "Informe um nome válido para o produto." });
-      return;
-    }
-
-    setBusyId(editing?.id ?? "new");
-    setMessage(null);
-    try {
-      const saved = await apiFetch<Product>(editing ? `/api/products/${editing.id}` : "/api/products", {
-        method: editing ? "PATCH" : "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      setProducts((current) => {
-        const next = editing
-          ? current.map((product) => product.id === saved.id ? saved : product)
-          : [...current, saved];
-        return next.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-      });
-      setEditing(null);
-      setDraft(emptyDraft);
-      setMessage({ kind: "success", text: editing ? "Produto atualizado com sucesso." : "Produto adicionado com sucesso." });
-    } catch (error) {
-      setMessage({
-        kind: "error",
-        text: error instanceof ApiError ? error.message : "Não foi possível salvar o produto.",
-      });
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function archive(product: Product) {
-    if (busyId) return;
-    const confirmed = window.confirm(`Excluir "${product.name}" do catálogo?\n\nO histórico de vendas será preservado.`);
-    if (!confirmed) return;
-
-    setBusyId(product.id);
-    setMessage(null);
-    try {
-      await apiFetch(`/api/products/${product.id}`, { method: "DELETE" });
-      setProducts((current) => current.filter((item) => item.id !== product.id));
-      if (editing?.id === product.id) cancelEdit();
-      setMessage({ kind: "success", text: "Produto excluído do catálogo." });
-    } catch (error) {
-      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Não foi possível excluir o produto." });
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
-      <section className="min-w-0 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm text-narnia-500">Catálogo</p>
-            <h1 className="text-2xl font-bold">Produtos</h1>
-            <p className="mt-1 text-sm text-narnia-500">Cadastre, edite ou retire itens sem perder o histórico.</p>
-          </div>
-          <button type="button" className="btn-muted shrink-0" onClick={() => void load()} disabled={status === "loading"}>
-            <RefreshCw size={17} className={status === "loading" ? "animate-spin" : ""} />
-            Atualizar
-          </button>
-        </div>
-
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-narnia-400" size={18} />
-          <input className="input pl-11" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome, sabor ou tamanho" />
-        </div>
-
-        {status === "loading" && (
-          <div className="state-box"><LoaderCircle className="animate-spin" size={28} /><strong>Carregando produtos</strong></div>
-        )}
-        {status === "error" && (
-          <div className="state-box border-red-100 bg-red-50/70 text-red-800">
-            <strong>Não foi possível carregar os produtos.</strong>
-            <button type="button" className="btn-muted" onClick={() => void load()}>Tentar novamente</button>
-          </div>
-        )}
-        {status === "ready" && shown.length === 0 && (
-          <div className="state-box">
-            <PackagePlus size={30} className="text-narnia-500" />
-            <strong>{query ? "Nenhum produto corresponde à busca." : "Nenhum produto cadastrado."}</strong>
-            <span>{query ? "Revise o termo pesquisado." : "Use o formulário ao lado para criar o primeiro item."}</span>
-          </div>
-        )}
-
-        <div className="stable-list space-y-3">
-          {shown.map((product) => (
-            <article key={product.id} className="card product-row p-4">
-              <div className="min-w-0">
-                <h2 className="break-words font-semibold leading-snug">{product.name}</h2>
-                <p className="mt-1 min-h-5 break-words text-xs text-narnia-500">
-                  {[product.flavor, product.size_label].filter(Boolean).join(" · ") || "Sem variação informada"}
-                </p>
-              </div>
-              <div className="product-price">
-                <strong>{money(product.sale_price)}</strong>
-                <span>Custo {money(product.current_cost)}</span>
-              </div>
-              <div className="product-actions">
-                <button type="button" className="icon-action" onClick={() => startEdit(product)} disabled={Boolean(busyId)} aria-label={`Editar ${product.name}`}>
-                  <Edit3 size={17} /><span>Editar</span>
-                </button>
-                <button type="button" className="icon-action icon-action--danger" onClick={() => void archive(product)} disabled={Boolean(busyId)} aria-label={`Excluir ${product.name}`}>
-                  {busyId === product.id ? <LoaderCircle className="animate-spin" size={17} /> : <Archive size={17} />}<span>Excluir</span>
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <aside id="product-form" className="card sticky-panel p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[.16em] text-narnia-500">{editing ? "Edição" : "Cadastro"}</p>
-            <h2 className="text-lg font-bold">{editing ? "Editar produto" : "Novo produto"}</h2>
-          </div>
-          {editing && <button type="button" className="rounded-xl p-2 text-narnia-600 hover:bg-narnia-50" onClick={cancelEdit} aria-label="Cancelar edição"><X size={19} /></button>}
-        </div>
-
-        <form onSubmit={submit} className="mt-5 space-y-4">
-          <div><label className="label" htmlFor="product-name">Nome</label><input id="product-name" className="input" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} required maxLength={120} autoComplete="off" /></div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-            <div><label className="label" htmlFor="product-flavor">Sabor</label><input id="product-flavor" className="input" value={draft.flavor} onChange={(e) => setDraft((d) => ({ ...d, flavor: e.target.value }))} maxLength={80} /></div>
-            <div><label className="label" htmlFor="product-size">Tamanho</label><input id="product-size" className="input" value={draft.size_label} onChange={(e) => setDraft((d) => ({ ...d, size_label: e.target.value }))} maxLength={40} /></div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="label" htmlFor="product-cost">Custo</label><input id="product-cost" className="input" value={draft.current_cost} onChange={(e) => setDraft((d) => ({ ...d, current_cost: e.target.value }))} inputMode="decimal" type="number" step=".01" min="0" required /></div>
-            <div><label className="label" htmlFor="product-price">Venda</label><input id="product-price" className="input" value={draft.sale_price} onChange={(e) => setDraft((d) => ({ ...d, sale_price: e.target.value }))} inputMode="decimal" type="number" step=".01" min="0" required /></div>
-          </div>
-          <div><label className="label" htmlFor="product-min">Estoque mínimo</label><input id="product-min" className="input" value={draft.default_min_stock} onChange={(e) => setDraft((d) => ({ ...d, default_min_stock: e.target.value }))} inputMode="decimal" type="number" step=".001" min="0" /></div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button disabled={Boolean(busyId)} className="btn-gold flex-1">
-              {busyId ? <LoaderCircle className="animate-spin" size={18} /> : <Save size={18} />}
-              {busyId ? "Salvando..." : editing ? "Salvar alterações" : "Adicionar produto"}
-            </button>
-            {editing && <button type="button" className="btn-muted" onClick={cancelEdit} disabled={Boolean(busyId)}>Cancelar</button>}
-          </div>
-          {message && <p role="status" className={`form-message ${message.kind === "error" ? "form-message--error" : "form-message--success"}`}>{message.text}</p>}
-        </form>
-      </aside>
-    </div>
-  );
-}
+function Field({label,value,onChange}:{label:string;value:string;onChange:(v:string)=>void}){return <div><label className="label">{label}</label><input className="input" value={value} onChange={e=>onChange(e.target.value)}/></div>}
+function NumberField({label,value,onChange,step="0.01"}:{label:string;value:string;onChange:(v:string)=>void;step?:string}){return <div><label className="label">{label}</label><input className="input" type="number" min="0" step={step} value={value} onChange={e=>onChange(e.target.value)} required inputMode="decimal"/></div>}

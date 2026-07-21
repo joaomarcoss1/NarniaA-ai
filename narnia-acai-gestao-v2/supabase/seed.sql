@@ -1,3 +1,7 @@
--- Banco inicial intencionalmente vazio.
--- Cadastre o primeiro administrador manualmente após aplicar as migrations.
--- Nenhum produto, estoque, venda ou despesa fictícia é inserido por este arquivo.
+-- Nárnia Açaí Gestão v6
+-- Este seed não cria vendas, produtos, estoques ou despesas fictícias.
+--
+-- Para gerar com segurança o SQL do primeiro administrador, execute no terminal:
+-- npm run admin:sql -- "Nome do administrador" 5279
+--
+-- Em seguida, copie o SQL exibido e execute no SQL Editor do Supabase.

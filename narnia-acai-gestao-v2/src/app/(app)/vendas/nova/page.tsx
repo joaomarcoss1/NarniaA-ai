@@ -21,8 +21,11 @@ export default function NewSalePage() {
   const [payment, setPayment] = useState("pix");
   const [notes, setNotes] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [fulfillmentType, setFulfillmentType] = useState<"pickup" | "delivery">("pickup");
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryFee, setDeliveryFee] = useState(0);
+  const [amountReceived, setAmountReceived] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [createdSaleId, setCreatedSaleId] = useState("");
@@ -66,7 +69,8 @@ export default function NewSalePage() {
   }, [locationId]);
 
   const gross = useMemo(() => items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0), [items]);
-  const total = Math.max(0, gross - discount);
+  const total = Math.max(0, gross - discount + (fulfillmentType === "delivery" ? deliveryFee : 0));
+  const change = payment === "cash" ? Math.max(0, amountReceived - total) : 0;
 
   function addItem() {
     const product = products.find((row) => row.id === selected);
@@ -125,13 +129,16 @@ export default function NewSalePage() {
         headers: { "content-type": "application/json", "x-idempotency-key": crypto.randomUUID() },
         body: JSON.stringify({
           stock_location_id: locationId,
-          items: items.map(({ product_id, quantity, unit_price }) => ({ product_id, quantity, unit_price })),
+          items: items.map(({ product_id, quantity }) => ({ product_id, quantity })),
           payment_method: payment,
           discount_amount: discount,
           notes,
           customer_name: customerName,
+          customer_phone: customerPhone,
           fulfillment_type: fulfillmentType,
           delivery_address: fulfillmentType === "delivery" ? deliveryAddress : undefined,
+          delivery_fee: fulfillmentType === "delivery" ? deliveryFee : 0,
+          amount_received: payment === "cash" ? amountReceived : undefined,
         }),
       });
       const body = await response.json();
@@ -240,15 +247,9 @@ export default function NewSalePage() {
                     />
                     <button aria-label="Aumentar quantidade" className="p-3" onClick={() => changeQty(item.product_id, 1)}><Plus size={16} /></button>
                   </div>
-                  <input
-                    aria-label={`Preço de ${item.name}`}
-                    className="input"
-                    type="number"
-                    min="0"
-                    step=".01"
-                    value={item.unit_price}
-                    onChange={(event) => setItems((value) => value.map((row) => row.product_id === item.product_id ? { ...row, unit_price: Number(event.target.value) } : row))}
-                  />
+                  <div className="flex items-center justify-end rounded-xl bg-narnia-50 px-4 text-right">
+                    <div><span className="block text-xs text-narnia-500">Preço unitário</span><strong>{money(item.unit_price)}</strong></div>
+                  </div>
                 </div>
               </article>
             ))}
@@ -257,9 +258,9 @@ export default function NewSalePage() {
 
         <div className="rounded-3xl border border-narnia-100 bg-gradient-to-br from-white to-narnia-50 p-4 sm:p-5">
           <h2 className="flex items-center gap-2 font-bold"><UserRound size={18} /> Dados do cliente</h2>
-          <div className="mt-4">
-            <label className="label">Nome do cliente <span className="font-normal text-narnia-400">(opcional)</span></label>
-            <input className="input" value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={120} placeholder="Ex.: Maria Silva" autoComplete="name" />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div><label className="label">Nome do cliente <span className="font-normal text-narnia-400">(opcional)</span></label><input className="input" value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={120} placeholder="Ex.: Maria Silva" autoComplete="name" /></div>
+            <div><label className="label">Telefone <span className="font-normal text-narnia-400">(opcional)</span></label><input className="input" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} maxLength={30} placeholder="(99) 99999-9999" inputMode="tel" autoComplete="tel" /></div>
           </div>
 
           <div className="mt-4">
@@ -279,14 +280,8 @@ export default function NewSalePage() {
           {fulfillmentType === "delivery" && (
             <div className="mt-4 animate-[rise-in_.25s_ease_both]">
               <label className="label">Endereço completo da entrega</label>
-              <textarea
-                className="input min-h-24 py-3"
-                value={deliveryAddress}
-                onChange={(event) => setDeliveryAddress(event.target.value)}
-                maxLength={300}
-                placeholder="Rua, número, complemento, bairro e referência"
-                autoComplete="street-address"
-              />
+              <textarea className="input min-h-24 py-3" value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)} maxLength={300} placeholder="Rua, número, complemento, bairro e referência" autoComplete="street-address" />
+              <div className="mt-3"><label className="label">Taxa de entrega</label><input className="input" type="number" min="0" step="0.01" value={deliveryFee} onChange={(event) => setDeliveryFee(Number(event.target.value))} inputMode="decimal" /></div>
             </div>
           )}
         </div>
@@ -308,6 +303,8 @@ export default function NewSalePage() {
           </div>
         </div>
 
+        {payment === "cash" && <div className="grid gap-4 sm:grid-cols-2"><div><label className="label">Valor recebido</label><input className="input" type="number" min={total} step="0.01" value={amountReceived || ""} onChange={(event) => setAmountReceived(Number(event.target.value))} inputMode="decimal" /></div><div className="rounded-2xl bg-emerald-50 p-4"><span className="text-xs text-emerald-700">Troco</span><strong className="block text-xl text-emerald-800">{money(change)}</strong></div></div>}
+
         <div>
           <label className="label">Observações</label>
           <textarea className="input min-h-24 py-3" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} placeholder="Informações adicionais do pedido" />
@@ -315,6 +312,7 @@ export default function NewSalePage() {
 
         <div className="rounded-2xl bg-narnia-50 p-4">
           <div className="flex justify-between text-sm"><span>Subtotal</span><span>{money(gross)}</span></div>
+          {fulfillmentType === "delivery" && <div className="mt-2 flex justify-between text-sm"><span>Taxa de entrega</span><span>{money(deliveryFee)}</span></div>}
           <div className="mt-2 flex justify-between text-xl font-bold"><span>Total</span><span>{money(total)}</span></div>
         </div>
 
