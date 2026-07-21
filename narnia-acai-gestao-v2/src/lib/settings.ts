@@ -19,8 +19,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   security: {
     session_hours: 12,
-    max_login_attempts: 5,
-    lock_minutes: 15,
   },
 };
 

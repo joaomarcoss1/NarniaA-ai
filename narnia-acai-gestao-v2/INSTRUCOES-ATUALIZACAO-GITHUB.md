@@ -1,24 +1,27 @@
-# Atualização pelo PowerShell
+# Atualização pelo PowerShell — v6.2
 
 Extraia este ZIP e confirme que a pasta contém `package.json`.
 
-## Substituir o conteúdo do repositório local existente
-
 ```powershell
-$origem = "C:\CAMINHO\Narnia-Acai-Gestao-v6-1-Profissional"
+$origem = "C:\CAMINHO\Narnia-Acai-Gestao-v6-2-Login-Somente-Nome"
 $repo = "C:\Users\joaom\Downloads\Narnia-Acai-Gestao-v2-profissional"
 $destino = "$repo\narnia-acai-gestao-v2"
 
 robocopy $origem $destino /MIR /COPY:DAT /R:2 /W:1 /XD node_modules .next .git
 
-git -C $repo add "narnia-acai-gestao-v2"
-git -C $repo commit -m "Atualizar Nárnia Açaí Gestão para v6.1 profissional"
+git -C $repo add -A "narnia-acai-gestao-v2"
+git -C $repo commit -m "Corrigir login para acesso somente pelo nome"
 git -C $repo push origin main
 ```
 
-Antes do deploy:
+## Supabase
 
-- se a v6 já está instalada, execute apenas `supabase/migrations/005_edit_delete_and_direct_stock.sql`;
-- se o banco ainda está na v5, execute primeiro `004_v6_family_professional.sql` e depois `005_edit_delete_and_direct_stock.sql`.
+Depois de atualizar o código, execute no SQL Editor:
 
-O `/MIR` remove do destino arquivos antigos que não existem mais na v6.1. Ele não remove o `.git` porque essa pasta foi excluída do Robocopy.
+```text
+supabase/migrations/006_name_only_login.sql
+```
+
+Se o banco ainda estiver na v5, execute antes as migrations `004` e `005`, e finalize com a `006`.
+
+A migration `006` remove apenas os artefatos antigos de código de acesso. Ela não apaga usuários, vendas, despesas, produtos, estoque ou auditoria.

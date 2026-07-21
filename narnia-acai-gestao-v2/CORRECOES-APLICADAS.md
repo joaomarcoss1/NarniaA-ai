@@ -1,4 +1,4 @@
-# Correções e melhorias aplicadas — Nárnia Açaí Gestão v6.1
+# Correções e melhorias aplicadas — Nárnia Açaí Gestão v6.2
 
 ## Estrutura e deploy
 - Node.js 22.x padronizado em `package.json`, `.nvmrc`, README e Vercel.
@@ -9,10 +9,8 @@
 - Headers de segurança, CSP e HSTS adicionados.
 
 ## Segurança
-- Login por nome e PIN de 4 a 6 dígitos.
-- PIN armazenado com PBKDF2, salt aleatório e comparação segura.
-- Rejeição de PINs previsíveis.
-- Rate limit simples por nome e IP.
+- Login exclusivamente pelo nome cadastrado, sem senha e sem PIN.
+- Normalização de espaços, caixa e acentos para facilitar o acesso familiar.
 - Sessões HttpOnly com duração configurável e revogação.
 - Proteção contra desativar o último administrador.
 - Auditoria de login, falhas, logout e ações administrativas.
@@ -38,7 +36,7 @@
 - Produtos com categoria, sabor, tamanho, código, código de barras, margem, notas e histórico de preço/custo.
 - Custo oculto para operador.
 - Despesas com categoria, pagamento, data, fornecedor, local, observações, recibo por URL e cancelamento lógico.
-- Usuários com perfil, PIN, status e encerramento de sessões.
+- Usuários com nome, perfil, status e encerramento de sessões.
 - Configurações reais para empresa, operação, comprovantes e segurança.
 - Auditoria com filtros, detalhes e CSV.
 
@@ -65,3 +63,10 @@
 - Saldo físico editável diretamente por administrador, sempre com motivo obrigatório.
 - Novos movimentos: `sale_edit_reversal`, `sale_edit`, `sale_delete_reversal` e `inventory_count`.
 - Relatórios normais excluem lançamentos marcados como excluídos.
+
+
+## Login somente pelo nome — v6.2
+- Campo de PIN removido da tela e da API.
+- Criação e edição de usuários sem senha ou PIN.
+- Scripts e documentação atualizados.
+- Migration `006_name_only_login.sql` remove a coluna legada `pin_hash` e a tabela de tentativas de PIN, preservando todos os dados operacionais.

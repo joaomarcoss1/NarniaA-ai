@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-export const pinSchema = z.string().regex(/^\d{4,6}$/, "O PIN deve ter de 4 a 6 números.");
-
 export const locationSchema = z.object({
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(160).nullable().optional(),
@@ -52,8 +50,6 @@ export const settingsSchema = z.object({
   }),
   security: z.object({
     session_hours: z.coerce.number().int().min(1).max(72).default(12),
-    max_login_attempts: z.coerce.number().int().min(3).max(20).default(5),
-    lock_minutes: z.coerce.number().int().min(1).max(120).default(15),
   }),
 });
 

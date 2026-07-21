@@ -26,6 +26,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
+  experimental: { cpus: 1 },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

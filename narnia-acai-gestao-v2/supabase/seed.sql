@@ -1,7 +1,8 @@
--- Nárnia Açaí Gestão v6
+-- Nárnia Açaí Gestão v6.2
 -- Este seed não cria vendas, produtos, estoques ou despesas fictícias.
 --
--- Para gerar com segurança o SQL do primeiro administrador, execute no terminal:
--- npm run admin:sql -- "Nome do administrador" 5279
+-- Para gerar o SQL do primeiro administrador, execute no terminal:
+-- npm run admin:sql -- "Nome do administrador"
 --
--- Em seguida, copie o SQL exibido e execute no SQL Editor do Supabase.
+-- Copie o SQL exibido e execute no SQL Editor do Supabase.
+-- O login é realizado somente pelo nome cadastrado.

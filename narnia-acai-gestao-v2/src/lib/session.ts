@@ -4,7 +4,7 @@ import { adminDb } from "./supabase";
 import type { SessionUser } from "./types";
 import { can, type Permission } from "./permissions";
 import { getSettings } from "./settings";
-export { normalizeName, hashPin, verifyPin, isWeakPin } from "./auth-utils";
+export { normalizeName } from "./identity";
 
 const COOKIE = "narnia_session";
 const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");

@@ -17,7 +17,7 @@ const options: Array<{
   { href: "/alertas", title: "Alertas", description: "Itens abaixo do estoque mínimo.", icon: Bell, permission: "stock:view" },
   { href: "/estoques/movimentos", title: "Movimentos", description: "Histórico de entradas, saídas e transferências.", icon: ScrollText, permission: "stock:view" },
   { href: "/estoques", title: "Locais e saldos", description: "Estoques ativos e quantidades disponíveis.", icon: Boxes, permission: "stock:view" },
-  { href: "/usuarios", title: "Usuários", description: "Perfis, PINs, sessões e acessos.", icon: Users, permission: "users:manage" },
+  { href: "/usuarios", title: "Usuários", description: "Perfis, nomes, sessões e acessos.", icon: Users, permission: "users:manage" },
   { href: "/auditoria", title: "Auditoria", description: "Rastreabilidade das ações importantes.", icon: ShieldCheck, permission: "audit:view" },
   { href: "/configuracoes", title: "Configurações", description: "Empresa, operação, segurança e comprovantes.", icon: Settings, permission: "settings:manage" },
 ];
